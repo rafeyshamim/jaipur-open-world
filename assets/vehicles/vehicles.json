@@ -1,0 +1,928 @@
+{
+ "auto": {
+  "wheel_radius": {
+   "front": 0.21,
+   "rear": 0.21
+  },
+  "wheels": {
+   "Wheel_F": [
+    0.0,
+    0.21,
+    -1.0
+   ],
+   "Wheel_RL": [
+    -0.59,
+    0.21,
+    1.0
+   ],
+   "Wheel_RR": [
+    0.59,
+    0.21,
+    1.0
+   ]
+  },
+  "steer_axis": [
+   0.0,
+   0.914,
+   0.407
+  ],
+  "length": 2.65,
+  "width": 1.383,
+  "height": 1.795,
+  "driver_eye": [
+   0.0,
+   1.36,
+   -0.17
+  ],
+  "seats": 4,
+  "wheel_count": 3,
+  "kind": "three",
+  "triangles": 29500,
+  "materials": [
+   "Atlas",
+   "Glass",
+   "HeadLight",
+   "Paint",
+   "TailLight"
+  ],
+  "paint": "#1d7a3c"
+ },
+ "erickshaw": {
+  "wheel_radius": {
+   "front": 0.255,
+   "rear": 0.18
+  },
+  "wheels": {
+   "Wheel_F": [
+    0.0,
+    0.255,
+    -0.82
+   ],
+   "Wheel_RL": [
+    -0.38,
+    0.18,
+    0.82
+   ],
+   "Wheel_RR": [
+    0.38,
+    0.18,
+    0.82
+   ]
+  },
+  "steer_axis": [
+   0.0,
+   0.914,
+   0.407
+  ],
+  "length": 2.8,
+  "width": 1.222,
+  "height": 1.926,
+  "driver_eye": [
+   0.0,
+   1.45,
+   0.03
+  ],
+  "seats": 5,
+  "wheel_count": 3,
+  "kind": "three",
+  "triangles": 6006,
+  "materials": [
+   "Atlas",
+   "HeadLight",
+   "Paint",
+   "TailLight"
+  ],
+  "paint": "#1f55b0"
+ },
+ "hatchback": {
+  "wheel_radius": {
+   "front": 0.285,
+   "rear": 0.285
+  },
+  "wheels": {
+   "Wheel_FL": [
+    -0.68,
+    0.285,
+    -1.165
+   ],
+   "Wheel_FR": [
+    0.68,
+    0.285,
+    -1.165
+   ],
+   "Wheel_RL": [
+    -0.68,
+    0.285,
+    1.165
+   ],
+   "Wheel_RR": [
+    0.68,
+    0.285,
+    1.165
+   ]
+  },
+  "length": 3.7,
+  "width": 1.658,
+  "height": 1.389,
+  "driver_eye": [
+   0.34,
+   1.13,
+   0.015
+  ],
+  "seats": 5,
+  "wheel_count": 4,
+  "kind": "car",
+  "triangles": 10077,
+  "materials": [
+   "Atlas",
+   "Glass",
+   "HeadLight",
+   "Paint",
+   "TailLight"
+  ],
+  "paint": "#c4c8cf"
+ },
+ "sedan": {
+  "wheel_radius": {
+   "front": 0.301,
+   "rear": 0.301
+  },
+  "wheels": {
+   "Wheel_FL": [
+    -0.716,
+    0.301,
+    -1.367
+   ],
+   "Wheel_FR": [
+    0.716,
+    0.301,
+    -1.367
+   ],
+   "Wheel_RL": [
+    -0.716,
+    0.301,
+    1.367
+   ],
+   "Wheel_RR": [
+    0.716,
+    0.301,
+    1.367
+   ]
+  },
+  "steer_axis": [
+   -0.008,
+   0.951,
+   0.31
+  ],
+  "length": 4.4,
+  "width": 1.724,
+  "height": 1.455,
+  "driver_eye": [
+   0.36,
+   1.17,
+   0.007
+  ],
+  "seats": 5,
+  "wheel_count": 4,
+  "kind": "car",
+  "triangles": 12838,
+  "materials": [
+   "Atlas",
+   "Glass",
+   "HeadLight",
+   "Paint",
+   "TailLight"
+  ],
+  "paint": "#8c1f24"
+ },
+ "suv": {
+  "wheel_radius": {
+   "front": 0.332,
+   "rear": 0.332
+  },
+  "wheels": {
+   "Wheel_FL": [
+    -0.725,
+    0.332,
+    -1.336
+   ],
+   "Wheel_FR": [
+    0.725,
+    0.332,
+    -1.336
+   ],
+   "Wheel_RL": [
+    -0.725,
+    0.332,
+    1.336
+   ],
+   "Wheel_RR": [
+    0.725,
+    0.332,
+    1.336
+   ]
+  },
+  "steer_axis": [
+   -0.008,
+   0.951,
+   0.31
+  ],
+  "length": 4.3,
+  "width": 1.908,
+  "height": 1.524,
+  "driver_eye": [
+   0.38,
+   1.28,
+   -0.159
+  ],
+  "seats": 5,
+  "wheel_count": 4,
+  "kind": "car",
+  "triangles": 17240,
+  "materials": [
+   "Atlas",
+   "Glass",
+   "HeadLight",
+   "Paint",
+   "TailLight"
+  ],
+  "paint": "#e9e9e6"
+ },
+ "nano": {
+  "wheel_radius": {
+   "front": 0.25,
+   "rear": 0.25
+  },
+  "wheels": {
+   "Wheel_FL": [
+    -0.76,
+    0.24,
+    -1.135
+   ],
+   "Wheel_FR": [
+    0.76,
+    0.24,
+    -1.135
+   ],
+   "Wheel_RL": [
+    -0.76,
+    0.24,
+    1.135
+   ],
+   "Wheel_RR": [
+    0.76,
+    0.24,
+    1.135
+   ]
+  },
+  "steer_axis": [
+   -0.004,
+   0.853,
+   0.521
+  ],
+  "length": 3.1,
+  "width": 1.991,
+  "height": 1.655,
+  "driver_eye": [
+   0.32,
+   1.28,
+   -0.025
+  ],
+  "seats": 4,
+  "wheel_count": 4,
+  "kind": "car",
+  "triangles": 29500,
+  "materials": [
+   "Atlas",
+   "Glass",
+   "HeadLight",
+   "Paint",
+   "TailLight"
+  ],
+  "paint": "#4f93c4"
+ },
+ "van": {
+  "wheel_radius": {
+   "front": 0.3,
+   "rear": 0.3
+  },
+  "wheels": {
+   "Wheel_FL": [
+    -0.61,
+    0.3,
+    -0.94
+   ],
+   "Wheel_FR": [
+    0.61,
+    0.3,
+    -0.94
+   ],
+   "Wheel_RL": [
+    -0.61,
+    0.3,
+    0.94
+   ],
+   "Wheel_RR": [
+    0.61,
+    0.3,
+    0.94
+   ]
+  },
+  "length": 3.372,
+  "width": 1.806,
+  "height": 1.917,
+  "driver_eye": [
+   0.33,
+   1.38,
+   -0.7
+  ],
+  "seats": 7,
+  "wheel_count": 4,
+  "kind": "car",
+  "triangles": 29500,
+  "materials": [
+   "Atlas",
+   "Glass",
+   "HeadLight",
+   "Paint",
+   "TailLight"
+  ],
+  "paint": "#e6e6e2"
+ },
+ "truck": {
+  "wheel_radius": {
+   "front": 0.43,
+   "rear": 0.43
+  },
+  "wheels": {
+   "Wheel_FL": [
+    -1.02,
+    0.43,
+    -2.295
+   ],
+   "Wheel_FR": [
+    1.02,
+    0.43,
+    -2.295
+   ],
+   "Wheel_RL": [
+    -1.02,
+    0.43,
+    1.165
+   ],
+   "Wheel_RR": [
+    1.02,
+    0.43,
+    1.165
+   ],
+   "Wheel_RL2": [
+    -1.02,
+    0.43,
+    2.295
+   ],
+   "Wheel_RR2": [
+    1.02,
+    0.43,
+    2.295
+   ]
+  },
+  "steer_axis": [
+   -0.0,
+   -0.5,
+   0.866
+  ],
+  "length": 7.5,
+  "width": 2.593,
+  "height": 3.046,
+  "driver_eye": [
+   0.55,
+   2.18,
+   -2.705
+  ],
+  "seats": 2,
+  "wheel_count": 6,
+  "kind": "truck",
+  "triangles": 24424,
+  "materials": [
+   "Atlas",
+   "Glass",
+   "HeadLight",
+   "Paint",
+   "TailLight"
+  ],
+  "paint": "#1f55a0"
+ },
+ "motorbike": {
+  "wheel_radius": {
+   "front": 0.32,
+   "rear": 0.32
+  },
+  "wheels": {
+   "Wheel_F": [
+    0.0,
+    0.32,
+    -0.68
+   ],
+   "Wheel_R": [
+    0.0,
+    0.32,
+    0.68
+   ]
+  },
+  "steer_axis": [
+   0.0,
+   0.914,
+   0.407
+  ],
+  "length": 1.998,
+  "width": 0.721,
+  "height": 1.074,
+  "driver_eye": [
+   0.0,
+   1.38,
+   0.12
+  ],
+  "seats": 2,
+  "wheel_count": 2,
+  "kind": "two",
+  "triangles": 24499,
+  "materials": [
+   "Atlas",
+   "HeadLight",
+   "Paint",
+   "TailLight"
+  ],
+  "paint": "#a81f1a"
+ },
+ "scooter": {
+  "wheel_radius": {
+   "front": 0.2214,
+   "rear": 0.2214
+  },
+  "wheels": {
+   "Wheel_F": [
+    0.0,
+    0.221,
+    -0.615
+   ],
+   "Wheel_R": [
+    0.0,
+    0.221,
+    0.615
+   ]
+  },
+  "steer_axis": [
+   0.0,
+   0.914,
+   0.407
+  ],
+  "length": 1.751,
+  "width": 0.737,
+  "height": 1.258,
+  "driver_eye": [
+   0,
+   1.54,
+   0.12
+  ],
+  "seats": 2,
+  "wheel_count": 2,
+  "kind": "two",
+  "triangles": 24500,
+  "materials": [
+   "Atlas",
+   "HeadLight",
+   "Paint",
+   "TailLight"
+  ],
+  "paint": "#2f7f86"
+ },
+ "cyclerickshaw": {
+  "wheel_radius": {
+   "front": 0.42,
+   "rear": 0.42
+  },
+  "wheels": {
+   "Wheel_F": [
+    0.0,
+    0.43,
+    -0.882
+   ],
+   "Wheel_RL": [
+    -0.52,
+    0.43,
+    0.882
+   ],
+   "Wheel_RR": [
+    0.52,
+    0.43,
+    0.882
+   ]
+  },
+  "steer_axis": [
+   0.0,
+   0.914,
+   0.407
+  ],
+  "length": 2.605,
+  "width": 1.211,
+  "height": 2.121,
+  "driver_eye": [
+   0.0,
+   1.62,
+   -0.007
+  ],
+  "seats": 3,
+  "wheel_count": 3,
+  "kind": "cycle",
+  "triangles": 24499,
+  "materials": [
+   "Atlas",
+   "HeadLight",
+   "Paint",
+   "TailLight"
+  ],
+  "paint": "#1d4f9a"
+ },
+ "bicycle": {
+  "wheel_radius": {
+   "front": 0.34,
+   "rear": 0.34
+  },
+  "wheels": {
+   "Wheel_F": [
+    0.0,
+    0.345,
+    -0.565
+   ],
+   "Wheel_R": [
+    0.0,
+    0.345,
+    0.565
+   ]
+  },
+  "steer_axis": [
+   0.0,
+   0.914,
+   0.407
+  ],
+  "length": 1.81,
+  "width": 0.575,
+  "height": 1.016,
+  "driver_eye": [
+   0.0,
+   1.5,
+   0.19
+  ],
+  "seats": 1,
+  "wheel_count": 2,
+  "kind": "cycle",
+  "triangles": 24499,
+  "materials": [
+   "Atlas",
+   "HeadLight",
+   "Paint",
+   "TailLight"
+  ],
+  "paint": "#14532d"
+ },
+ "bus": {
+  "wheel_radius": {
+   "front": 0.4655,
+   "rear": 0.4655
+  },
+  "wheels": {
+   "Wheel_FL": [
+    -0.893,
+    0.465,
+    -2.433
+   ],
+   "Wheel_FR": [
+    0.893,
+    0.465,
+    -2.433
+   ],
+   "Wheel_RL": [
+    -0.893,
+    0.465,
+    2.433
+   ],
+   "Wheel_RR": [
+    0.893,
+    0.465,
+    2.433
+   ]
+  },
+  "steer_axis": [
+   0.0,
+   -0.5,
+   0.866
+  ],
+  "length": 10.5,
+  "width": 2.558,
+  "height": 2.598,
+  "driver_eye": [
+   0.62,
+   2.0,
+   -3.727
+  ],
+  "seats": 40,
+  "wheel_count": 4,
+  "kind": "bus",
+  "triangles": 29500,
+  "materials": [
+   "Atlas",
+   "Glass",
+   "HeadLight",
+   "Paint",
+   "TailLight"
+  ],
+  "paint": "#f0f0ea"
+ },
+ "saloon": {
+  "wheel_radius": {
+   "front": 0.269,
+   "rear": 0.269
+  },
+  "wheels": {
+   "Wheel_FL": [
+    -0.691,
+    0.269,
+    -1.298
+   ],
+   "Wheel_FR": [
+    0.691,
+    0.269,
+    -1.298
+   ],
+   "Wheel_RL": [
+    -0.691,
+    0.269,
+    1.298
+   ],
+   "Wheel_RR": [
+    0.691,
+    0.269,
+    1.298
+   ]
+  },
+  "steer_axis": [
+   0.021,
+   0.5,
+   0.866
+  ],
+  "length": 4.5,
+  "width": 1.67,
+  "height": 1.299,
+  "driver_eye": [
+   0.34,
+   1.09,
+   0.067
+  ],
+  "seats": 5,
+  "wheel_count": 4,
+  "kind": "car",
+  "triangles": 16838,
+  "materials": [
+   "Atlas",
+   "Glass",
+   "HeadLight",
+   "Paint",
+   "TailLight"
+  ],
+  "paint": "#d8d4c4"
+ },
+ "jeep": {
+  "wheel_radius": {
+   "front": 0.335,
+   "rear": 0.335
+  },
+  "wheels": {
+   "Wheel_FL": [
+    -0.606,
+    0.335,
+    -1.332
+   ],
+   "Wheel_FR": [
+    0.606,
+    0.335,
+    -1.332
+   ],
+   "Wheel_RL": [
+    -0.606,
+    0.335,
+    1.332
+   ],
+   "Wheel_RR": [
+    0.606,
+    0.335,
+    1.332
+   ]
+  },
+  "steer_axis": [
+   0.0,
+   0.489,
+   0.872
+  ],
+  "length": 4.0,
+  "width": 1.733,
+  "height": 1.735,
+  "driver_eye": [
+   0.32,
+   1.43,
+   0.551
+  ],
+  "seats": 7,
+  "wheel_count": 4,
+  "kind": "car",
+  "triangles": 26576,
+  "materials": [
+   "Atlas",
+   "Glass",
+   "HeadLight",
+   "Paint",
+   "TailLight"
+  ],
+  "paint": "#3f4a2c"
+ },
+ "pickup": {
+  "wheel_radius": {
+   "front": 0.3145,
+   "rear": 0.3145
+  },
+  "wheels": {
+   "Wheel_FL": [
+    -0.688,
+    0.315,
+    -1.415
+   ],
+   "Wheel_FR": [
+    0.688,
+    0.315,
+    -1.415
+   ],
+   "Wheel_RL": [
+    -0.688,
+    0.315,
+    1.415
+   ],
+   "Wheel_RR": [
+    0.688,
+    0.315,
+    1.415
+   ]
+  },
+  "steer_axis": [
+   0.012,
+   0.5,
+   0.866
+  ],
+  "length": 4.7,
+  "width": 1.844,
+  "height": 1.518,
+  "driver_eye": [
+   0.36,
+   1.3,
+   -0.101
+  ],
+  "seats": 5,
+  "wheel_count": 4,
+  "kind": "car",
+  "triangles": 19902,
+  "materials": [
+   "Atlas",
+   "Glass",
+   "HeadLight",
+   "Paint",
+   "TailLight"
+  ],
+  "paint": "#e6e6e2"
+ },
+ "commuter": {
+  "wheel_radius": {
+   "front": 0.293,
+   "rear": 0.293
+  },
+  "wheels": {
+   "Wheel_F": [
+    0.0,
+    0.295,
+    -0.648
+   ],
+   "Wheel_R": [
+    0.0,
+    0.295,
+    0.648
+   ]
+  },
+  "steer_axis": [
+   0.0,
+   0.914,
+   0.407
+  ],
+  "length": 1.95,
+  "width": 0.931,
+  "height": 1.255,
+  "driver_eye": [
+   0,
+   1.53,
+   0
+  ],
+  "seats": 2,
+  "wheel_count": 2,
+  "kind": "two",
+  "triangles": 20654,
+  "materials": [
+   "Atlas",
+   "Glass",
+   "HeadLight",
+   "Paint",
+   "TailLight"
+  ],
+  "paint": "#a81f1a"
+ },
+ "superbike": {
+  "wheel_radius": {
+   "front": 0.3,
+   "rear": 0.3
+  },
+  "wheels": {
+   "Wheel_F": [
+    0.0,
+    0.285,
+    -0.727
+   ],
+   "Wheel_R": [
+    0.0,
+    0.285,
+    0.727
+   ]
+  },
+  "steer_axis": [
+   0.0,
+   0.914,
+   0.407
+  ],
+  "length": 2.05,
+  "width": 0.556,
+  "height": 1.056,
+  "driver_eye": [
+   0.0,
+   1.36,
+   -0.142
+  ],
+  "seats": 2,
+  "wheel_count": 2,
+  "kind": "two",
+  "triangles": 45999,
+  "materials": [
+   "Atlas",
+   "HeadLight",
+   "Paint",
+   "TailLight"
+  ],
+  "paint": "#0f2f8c"
+ },
+ "sportbike": {
+  "wheel_radius": {
+   "front": 0.3,
+   "rear": 0.3
+  },
+  "wheels": {
+   "Wheel_F": [
+    0.0,
+    0.3,
+    -0.72
+   ],
+   "Wheel_R": [
+    0.0,
+    0.3,
+    0.72
+   ]
+  },
+  "steer_axis": [
+   0.0,
+   0.914,
+   0.407
+  ],
+  "length": 2.05,
+  "width": 0.562,
+  "height": 1.06,
+  "driver_eye": [
+   0,
+   1.36,
+   -0.12
+  ],
+  "seats": 2,
+  "wheel_count": 2,
+  "kind": "two",
+  "triangles": 24162,
+  "materials": [
+   "Atlas",
+   "Glass",
+   "HeadLight",
+   "Paint",
+   "TailLight"
+  ],
+  "paint": "#b3140f"
+ }
+}

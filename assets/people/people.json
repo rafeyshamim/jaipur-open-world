@@ -1,0 +1,82 @@
+[
+ {
+  "name": "ramesh",
+  "sex": "male",
+  "age": 38,
+  "height": 1.71,
+  "notes": "shopkeeper, moustache",
+  "scene": "res://assets/people/ramesh.glb"
+ },
+ {
+  "name": "suresh",
+  "sex": "male",
+  "age": 65,
+  "height": 1.68,
+  "notes": "turban (pagri), white moustache, elder",
+  "scene": "res://assets/people/suresh.glb"
+ },
+ {
+  "name": "imran",
+  "sex": "male",
+  "age": 27,
+  "height": 1.76,
+  "notes": "driver, short beard",
+  "scene": "res://assets/people/imran.glb"
+ },
+ {
+  "name": "vikram",
+  "sex": "male",
+  "age": 47,
+  "height": 1.73,
+  "notes": "shopkeeper, heavy, long kurta",
+  "scene": "res://assets/people/vikram.glb"
+ },
+ {
+  "name": "arjun",
+  "sex": "male",
+  "age": 21,
+  "height": 1.74,
+  "notes": "young pedestrian",
+  "scene": "res://assets/people/arjun.glb"
+ },
+ {
+  "name": "mohan",
+  "sex": "male",
+  "age": 56,
+  "height": 1.66,
+  "notes": "auto driver, grey moustache",
+  "scene": "res://assets/people/mohan.glb"
+ },
+ {
+  "name": "sunita",
+  "sex": "female",
+  "age": 31,
+  "height": 1.59,
+  "notes": "saree, pedestrian",
+  "scene": "res://assets/people/sunita.glb"
+ },
+ {
+  "name": "kamla",
+  "sex": "female",
+  "age": 61,
+  "height": 1.54,
+  "notes": "saree, elder, vegetable seller",
+  "scene": "res://assets/people/kamla.glb"
+ },
+ {
+  "name": "pooja",
+  "sex": "female",
+  "age": 22,
+  "height": 1.62,
+  "notes": "salwar-kameez, student",
+  "scene": "res://assets/people/pooja.glb"
+ },
+ {
+  "name": "farida",
+  "sex": "female",
+  "age": 43,
+  "height": 1.57,
+  "notes": "salwar-kameez, shopper",
+  "scene": "res://assets/people/farida.glb"
+ }
+]

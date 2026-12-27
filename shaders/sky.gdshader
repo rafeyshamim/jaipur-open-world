@@ -1,0 +1,5 @@
+shader_type sky;
+uniform sampler2D day : source_color, filter_linear; uniform sampler2D dusk : source_color, filter_linear; uniform sampler2D dark : source_color, filter_linear;
+uniform float k_dusk = 0.; uniform float k_dark = 0.; uniform float turn = 0.; uniform float turn2 = 0.; uniform vec3 haze : source_color = vec3(.7, .66, .6); uniform float haze_k = .5; uniform float gain = 1.; uniform float cloudy = 0.; uniform float flash = 0.;
+vec3 pan(sampler2D t, vec3 d, float r) { return min(texture(t, vec2(fract(atan(d.x, -d.z) / TAU + .5 + r), acos(clamp(d.y, -1., 1.)) / PI)).rgb, vec3(12.)); }
+void sky() { vec3 d = EYEDIR; d.y = max(d.y, .004); d = normalize(d); vec3 c = mix(pan(day, d, turn), pan(dusk, d, turn2) * .9, k_dusk); c = mix(c, pow(pan(dark, d, .1), vec3(1.25)) * vec3(.042, .052, .078) + vec3(.004, .006, .014), k_dark); vec3 g = vec3(.36, .39, .43) * mix(1., .05, k_dark) * (.75 + .5 * smoothstep(-.1, .8, d.y)); c = mix(c, g + c * .06, cloudy) + flash * vec3(.8, .85, 1.); float h = exp(-max(EYEDIR.y, 0.) * 9.) * haze_k; COLOR = mix(c, haze, h) * gain; }
