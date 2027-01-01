@@ -14,14 +14,23 @@ static func make(n := "", r := randi()) -> Person:
 	for s in m.find_children("*", "Skeleton3D", true, false): p.skel = s
 	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false): mi.mesh = _covered(mi.mesh, p.skel)
 	if n == "":
-		var c1 := Color.from_hsv(g.randf(), g.randf_range(.15, .75), g.randf_range(.45, .95)); var c2 := Color.from_hsv(g.randf(), g.randf_range(.05, .5) if p.sex == "m" else .7, g.randf_range(.2, .75)); if p.sex == "m": c1.s *= .75; c2 = ([Color("2b2f38"), Color("3a3d42"), Color("6b5f4c"), Color("8a7d66"), Color("26334d"), Color("4a3b30"), Color("55585c"), Color("1d1e22"), Color("a39a88"), Color("3d5270")] as Array)[g.randi() % 10]
+		var c1 := Color.from_hsv(g.randf(), g.randf_range(.15, .75), g.randf_range(.45, .95)); var c2 := Color.from_hsv(g.randf(), g.randf_range(.05, .5) if p.sex == "m" else .7, g.randf_range(.2, .75)); c1.v *= .86; c1.s *= .9; if p.sex == "m": c1.s *= .62; c2 = ([Color("2b2f38"), Color("3a3d42"), Color("6b5f4c"), Color("8a7d66"), Color("26334d"), Color("4a3b30"), Color("55585c"), Color("1d1e22"), Color("a39a88"), Color("3d5270")] as Array)[g.randi() % 10]
 		var sc := g.randf_range(.95, 1.05); m.scale = Vector3(sc, sc, sc)
-		for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
-			for i in mi.mesh.get_surface_count():
-				var mt := mi.mesh.surface_get_material(i)
-				if mt and mt.resource_name.begins_with("Cloth"): mt = mt.duplicate(); mt.albedo_color = c1 if mt.resource_name.begins_with("Cloth1") else c2; mi.set_surface_override_material(i, mt)
+		for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false): _dress(mi, p.who, c1, c2)
+	else: for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false): _dress(mi, p.who)
 	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false): mi.visibility_range_end = 160.; mi.lod_bias = .8
 	p.play("Idle"); p.ap.seek(g.randf() * 2., true); return p
+## real skin and woven cloth instead of plain colours
+static var _sk := {}
+static func _dress(mi: MeshInstance3D, w: String, c1 = null, c2 = null) -> void:
+	for i in mi.mesh.get_surface_count():
+		var mt := mi.mesh.surface_get_material(i) as BaseMaterial3D; if mt == null: continue
+		var n := mt.resource_name; var m: ShaderMaterial = null
+		if n.begins_with("Skin"):
+			if not _sk.has(w): m = ShaderMaterial.new(); m.shader = load("res://shaders/skin.gdshader"); m.set_shader_parameter("tex", mt.albedo_texture); _sk[w] = m
+			m = _sk[w]
+		elif n.begins_with("Cloth"): m = ShaderMaterial.new(); m.shader = load("res://shaders/cloth.gdshader"); m.set_shader_parameter("tex", mt.albedo_texture); var c = c1 if n.begins_with("Cloth1") else c2; m.set_shader_parameter("tint", c if c != null else mt.albedo_color); m.set_shader_parameter("seed", randf())
+		if m: mi.set_surface_override_material(i, m)
 func play(n: String, speed := 1.) -> void:
 	ap.speed_scale = speed
 	if n != now and ap.has_animation(n):

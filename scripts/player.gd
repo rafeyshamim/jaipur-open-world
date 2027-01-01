@@ -8,12 +8,16 @@ func _ready() -> void:
 	var c := CollisionShape3D.new(); var s := CapsuleShape3D.new(); s.radius = .28; s.height = 1.72; c.shape = s; c.position.y = .86; c.name = "Shape"; add_child(c); collision_layer = 2; collision_mask = 1 | 4; floor_max_angle = .9; floor_snap_length = .35; cam.top_level = true; cam.near = .05; cam.far = 14000.; cam.fov = base_fov; cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(cam); add_child(foot); foot.volume_db = -14.
 	for i in 4: steps.append(load("res://assets/sound/step%d.wav" % i))
 	dress(who)
+static var _cuts := {}
+static func _cut(s: Shader) -> Shader:      # the same surface, but with a hole close to the eye
+	if not _cuts.has(s): var n := Shader.new(); n.code = s.code.replace("#include \"", "#include \"res://shaders/").replace("void fragment() {", "uniform float eye = 0.;\nvoid fragment() {\n	if (eye > .5 && !IN_SHADOW_PASS && length(VERTEX) < .20 + .07 * fract(52.98 * fract(dot(FRAGCOORD.xy, vec2(.0671, .00584))))) discard;"); _cuts[s] = n
+	return _cuts[s]
 ## the body you look out of; what is nearer than a hand's width to the eye is not drawn (but still throws a shadow)
 func dress(n: String) -> void:
 	who = n; var old := me; me = Person.make(n); me.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; fade.clear()
 	for mi: MeshInstance3D in me.find_children("*", "MeshInstance3D", true, false):
 		mi.visibility_range_end = 0.; mi.extra_cull_margin = 1.; mi.lod_bias = 4.
-		for i in mi.mesh.get_surface_count(): var m := mi.get_active_material(i); if m is BaseMaterial3D: m = m.duplicate(); mi.set_surface_override_material(i, m); fade.append(m)
+		for i in mi.mesh.get_surface_count(): var m := mi.get_active_material(i); if m: m = m.duplicate(); mi.set_surface_override_material(i, m); fade.append(m); if m is ShaderMaterial: m.shader = _cut(m.shader)
 	if old: old.get_parent().remove_child(old); old.queue_free()
 	_home()
 func _home() -> void:
@@ -22,7 +26,9 @@ func _home() -> void:
 	else: me.top_level = true; add_child(me); me.now = ""; me.play("Idle")
 	me.top_level = ride == null; me.scale = Vector3.ONE
 func _near(on: bool) -> void:
-	for m: BaseMaterial3D in fade: m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER if on else BaseMaterial3D.DISTANCE_FADE_DISABLED; m.distance_fade_min_distance = .20; m.distance_fade_max_distance = .27
+	for m in fade:
+		if m is ShaderMaterial: m.set_shader_parameter("eye", 1. if on else 0.); continue
+		m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER if on else BaseMaterial3D.DISTANCE_FADE_DISABLED; m.distance_fade_min_distance = .20; m.distance_fade_max_distance = .27
 var _was := 9
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: _turn(e.relative * sens)

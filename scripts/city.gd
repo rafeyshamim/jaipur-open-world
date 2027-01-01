@@ -22,6 +22,7 @@ var landmark_info := []
 var ready_first := false
 var _jobs := {}
 signal tile_ready(k: Vector2i)
+signal grown(k: Vector2i)      # the map for grass and sand of a tile is there
 
 func _ready() -> void:
 	RenderingServer.global_shader_parameter_set("night", 0.0)
@@ -31,14 +32,19 @@ func _ready() -> void:
 	mask_img = Image.create_empty(ix1 - ix0 + 1, iz1 - iz0 + 1, false, Image.FORMAT_R8); mask_tex = ImageTexture.create_from_image(mask_img)
 	for n in ["ground", "wall"]:
 		var m := _mat(n)
-		for s in [["col", "color"], ["nrm", "normal"]]:
+		for s in [["col", "color"], ["nrm", "normal"]] + ([["arm", "arm"]] if n == "ground" else []):
 			var l: Array[Image] = []
 			for i in 16: l.append(load("res://assets/tex_arrays/%s_%s_%d.res" % [n, s[1], i] if ResourceLoader.exists("res://assets/tex_arrays/%s_%s_%d.res" % [n, s[1], i]) else "res://assets/tex_arrays/%s_%s_1.res" % [n, s[1]]))
 			var a := Texture2DArray.new(); a.create_from_images(l); m.set_shader_parameter(s[0], a)
+	var arm: Array[Image] = []
+	for i in 16: arm.append(load("res://assets/tex_arrays/wall_arm_%d.res" % i))
+	var rough := Texture2DArray.new(); rough.create_from_images(arm); _mat("wall").set_shader_parameter("arm", rough)
+	for q in ["kit", "stone"]:
+		for t in ["col", "nrm", "arm"]: _mat(q).set_shader_parameter(t, _mat("wall").get_shader_parameter(t))
 	var signs := _png("res://assets/kit/signs.png"); _mat("wall").set_shader_parameter("signs", signs); _mat("sign").set_shader_parameter("signs", signs)
 	for n in ["kit", "water", "land", "box", "paint"]: _mat(n)
 	for n in KINDS: _kit(n)
-	_land(); _landmarks()
+	_land(); _landmarks(); add_child(Grass.new(self))
 func _png(p: String) -> ImageTexture: var i := Disk.image(p); i.generate_mipmaps(); return ImageTexture.create_from_image(i)
 func _mat(n: String) -> ShaderMaterial:
 	if not mats.has(n):
@@ -54,10 +60,12 @@ func _kit(n: String) -> void:
 		if nm.begins_with("Leaf_"):
 			if not mats.has(nm): var m := ShaderMaterial.new(); m.shader = load("res://shaders/leaf.gdshader"); m.set_shader_parameter("tex", _png("res://assets/kit/leaf_%s.png" % nm.substr(5))); mats[nm] = m
 			me.surface_set_material(k, mats[nm])
-		elif nm.begins_with("Paint") and (n.begins_with("p") or n == "cycle"): me.surface_set_material(k, _mat("paint"))
-		elif nm.begins_with("Atlas") and n == "pbike": var m := ShaderMaterial.new(); m.shader = load("res://shaders/atlas.gdshader"); m.set_shader_parameter("tex", (me.surface_get_material(k) as BaseMaterial3D).albedo_texture); me.surface_set_material(k, m)
+		elif Ride.PARKED.has(n): me.surface_set_material(k, Ride.parked(n, me.surface_get_material(k)))
 		elif nm == "Sign": me.surface_set_material(k, _mat("sign"))
-		elif nm == "Kit" or nm == "Bark": me.surface_set_material(k, _mat("kit"))
+		elif nm.begins_with("Bark"):
+			if not mats.has(nm): var m := ShaderMaterial.new(); m.shader = load("res://shaders/bark.gdshader"); m.set_shader_parameter("col", load("res://assets/kit/%s.jpg" % nm.to_lower())); m.set_shader_parameter("nrm", load("res://assets/kit/%s_n.jpg" % nm.to_lower())); mats[nm] = m
+			me.surface_set_material(k, mats[nm])
+		elif nm == "Kit": me.surface_set_material(k, _mat("kit"))
 	mesh[n] = me; i.free()
 
 ## height of the bare ground, the same triangles as drawn
@@ -85,6 +93,7 @@ func _process(_d: float) -> void:
 		if o > near + 1: tiles[k].queue_free(); tiles.erase(k); _mask(k, 0); break
 		var t: Node3D = tiles[k]
 		if o <= solid and not t.has_node("Body") and not t.has_meta("job"): t.set_meta("job", 1); _jobs[[k]] = WorkerThreadPool.add_task(_solidify.bind(k, t.get_meta("faces"), t.get_meta("trees")))
+		elif o <= 1 and t.has_node("Body") and t.has_meta("parts") and _jobs.is_empty(): var pt: Array = t.get_meta("parts"); t.remove_meta("parts"); _jobs[[k, 0]] = WorkerThreadPool.add_task(_grass.bind(k, pt))      # last of all: what grows there
 		elif o > solid + 1 and t.has_node("Body"): t.get_node("Body").free(); t.remove_meta("job")
 		var fine := Vector2(focus.x - (k.x + .5) * T, focus.z - (k.y + .5) * T).length() < 400.
 		if t.get_meta("fine") != fine:
@@ -101,19 +110,21 @@ func _read(path: String) -> PackedByteArray:
 	var f := FileAccess.open(path, FileAccess.READ); var n := f.get_32(); return f.get_buffer(f.get_length() - 4).decompress(n, FileAccess.COMPRESSION_ZSTD)
 func _surface(b: PackedByteArray, o: int, uv: bool) -> Array:
 	var nv := b.decode_u32(o); var ni := b.decode_u32(o + 4); o += 8
-	if nv == 0: return [null, o, PackedVector3Array(), PackedInt32Array()]
+	if nv == 0: return [null, o, PackedVector3Array(), PackedInt32Array(), []]
 	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = b.slice(o, o + nv * 12).to_vector3_array(); o += nv * 12; a[Mesh.ARRAY_NORMAL] = b.slice(o, o + nv * 12).to_vector3_array(); o += nv * 12; a[Mesh.ARRAY_CUSTOM0] = b.slice(o, o + nv * 4); o += nv * 4; a[Mesh.ARRAY_INDEX] = b.slice(o, o + ni * 4).to_int32_array(); o += ni * 4
 	if uv: a[Mesh.ARRAY_TEX_UV] = b.slice(o, o + nv * 8).to_vector2_array(); o += nv * 8; a[Mesh.ARRAY_TEX_UV2] = b.slice(o, o + nv * 8).to_vector2_array(); o += nv * 8
-	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT); return [m, o, a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_INDEX]]
+	if not uv: Grass.kerb(a)
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT); return [m, o, a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_INDEX], a]
 func _faces(v: PackedVector3Array, i: PackedInt32Array, out: PackedVector3Array) -> void:
 	var n := out.size(); out.resize(n + i.size())
 	for k in i.size(): out[n + k] = v[i[k]]
 func _build(k: Vector2i) -> void:
-	var b := _read(Disk.at("res://city/t/%d_%d.bin" % [k.x, k.y])); var t := Node3D.new(); t.name = "T%d_%d" % [k.x, k.y]; t.position = Vector3(k.x * T, 0, k.y * T); var o := 0; var faces := []
+	var b := _read(Disk.at("res://city/t/%d_%d.bin" % [k.x, k.y])); var t := Node3D.new(); t.name = "T%d_%d" % [k.x, k.y]; t.position = Vector3(k.x * T, 0, k.y * T); var o := 0; var faces := []; var parts := []
 	for s in [["Ground", false, "ground"], ["Walls", true, "wall"], ["Water", false, "water"]]:
-		var r := _surface(b, o, s[1]); o = r[1]; var mi := MeshInstance3D.new(); mi.name = s[0]
+		var r := _surface(b, o, s[1]); o = r[1]; parts.append(r[4]); var mi := MeshInstance3D.new(); mi.name = s[0]
 		if r[0]: mi.mesh = r[0]; mi.material_override = _mat(s[2]); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if s[1] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; if s[0] != "Water": faces.append([r[2], r[3]])
 		t.add_child(mi)
+	if parts[0].size(): t.set_meta("parts", parts)
 	var nw := b.decode_u32(o); o += 4
 	if nw:
 		var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = b.slice(o, o + nw * 12).to_vector3_array(); var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_LINES, a); var mi := MeshInstance3D.new(); mi.mesh = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.material_override = _wire(); mi.set_meta("small", 1); mi.visible = false; t.add_child(mi)
@@ -121,15 +132,34 @@ func _build(k: Vector2i) -> void:
 	for i in nk:
 		var n := b.decode_u32(o); o += 4
 		if n and mesh.has(KINDS[i]):
-			var buf := b.slice(o, o + n * 64).to_float32_array(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = mesh[KINDS[i]]; mm.instance_count = n; mm.buffer = buf; var mi := MultiMeshInstance3D.new(); mi.name = KINDS[i]; mi.multimesh = mm
-			if i < FINE or i in SMALL: mi.set_meta("small", 1); mi.visible = false
-			if i in [0, 1, 6, 8, 16, 35]: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			t.add_child(mi)
+			var buf := b.slice(o, o + n * 64).to_float32_array()
+			for cell in _cells(buf, n):                    # small groups: what is behind the player is not drawn, what is far is drawn simpler
+				var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = mesh[KINDS[i]]; mm.instance_count = cell.size() / 16; mm.buffer = cell; var mi := MultiMeshInstance3D.new(); mi.name = KINDS[i]; mi.multimesh = mm
+				if i < FINE or i in SMALL: mi.set_meta("small", 1); mi.visible = false
+				if i in [0, 1, 6, 8, 16, 35]: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mi.set_meta("kind", KINDS[i]); if not t.has_node(KINDS[i]): mi.set_meta("pos", buf)
+				t.add_child(mi)
 			if i in TREES or KINDS[i] in ["pole", "lamp", "thela", "chai", "transformer", "signal", "bench", "bin", "cow"]:
 				for q in n: solidthings.append(Vector3(buf[q * 16 + 3], buf[q * 16 + 7], buf[q * 16 + 11])); solidthings.append(Vector3(i, atan2(-buf[q * 16 + 8], buf[q * 16]), 0))
 			if i >= 17 and i < 34: spots[KINDS[i]] = buf
 		o += n * 64
 	t.set_meta("faces", faces); t.set_meta("trees", solidthings); t.set_meta("spots", spots); t.set_meta("fine", false); _add.call_deferred(k, t)
+## takes one part off the street, for example a parked car somebody gets into
+func take_away(t: Node3D, kind: String, at: Vector3) -> bool:
+	for c in t.get_children():
+		if c.get_meta("kind", "") != kind: continue
+		for i in c.multimesh.instance_count:
+			if c.multimesh.get_instance_transform(i).origin.distance_squared_to(at) < .01: c.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(.0001, .0001, .0001)), Vector3(at.x, at.y - 50., at.z))); return true
+	return false
+func _cells(buf: PackedFloat32Array, n: int) -> Array:
+	if n < 12: return [buf]
+	var c := []; for i in 16: c.append(PackedFloat32Array())
+	for i in n: c[clampi(int(buf[i * 16 + 3] / T * 4.), 0, 3) + 4 * clampi(int(buf[i * 16 + 11] / T * 4.), 0, 3)].append_array(buf.slice(i * 16, i * 16 + 16))
+	return c.filter(func(x): return x.size() > 0)
+func _grass(k: Vector2i, parts: Array) -> void:
+	var im := Grass.finish(Grass.scan(parts[0]), parts[1])
+	(func():
+		if tiles.has(k) and not tiles[k].has_meta("map"): tiles[k].set_meta("map", im); grown.emit(k)).call_deferred()
 var _wm: StandardMaterial3D
 func _wire() -> StandardMaterial3D:
 	if _wm == null: _wm = StandardMaterial3D.new(); _wm.albedo_color = Color(.09, .09, .1); _wm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -179,7 +209,7 @@ func _box() -> ArrayMesh:
 	_bm = s.commit(); return _bm
 
 # ---- the famous places
-const LOOK := {"Pink": ["wall", Color(.52, .205, .135)], "White": ["", Color(.70, .66, .60)], "Cream": ["", Color(.80, .70, .52)], "YellowStone": ["", Color(.72, .54, .30)], "RedStone": ["", Color(.50, .23, .16)], "Marble": ["", Color(.86, .84, .80)], "Stone": ["", Color(.55, .47, .38)], "Green": ["", Color(.035, .15, .10)], "Glass": ["", Color(.05, .085, .11)]}
+const LOOK := {"Pink": ["wall", Color(.47, .195, .14)], "White": ["", Color(.56, .51, .44)], "Cream": ["", Color(.56, .47, .33)], "YellowStone": ["", Color(.52, .385, .215)], "RedStone": ["", Color(.50, .23, .16)], "Marble": ["", Color(.66, .64, .60)], "Stone": ["", Color(.42, .355, .285)], "Green": ["", Color(.035, .15, .10)], "Glass": ["", Color(.05, .085, .11)]}
 func _landmarks() -> void:
 	if not FileAccess.file_exists(Disk.at("res://tools/landmarks.json")): return
 	landmark_info = JSON.parse_string(FileAccess.get_file_as_string(Disk.at("res://tools/landmarks.json")))
@@ -196,16 +226,18 @@ func _landmarks() -> void:
 			mi.visibility_range_end = 9000.
 			if not col: mi.create_trimesh_collision()
 var _lm := {}
+const STONE := {"Pink": [2., 3., 1.], "White": [13., 2.4, .8], "Cream": [0., 3., .9], "YellowStone": [2., 3., 1.], "RedStone": [5., 3., .8], "Marble": [8., 3., .45], "Stone": [6., 3., 1.]}      # layer of the wall photos, metres per repeat, wear
 func _landmark_mat(m: Material) -> Material:
 	var n := m.resource_name.get_slice(".", 0)
 	if _lm.has(n): return _lm[n]
-	var s := StandardMaterial3D.new(); var c: Color = m.albedo_color if m is StandardMaterial3D else Color.WHITE; if LOOK.has(n): c = LOOK[n][1]
-	s.albedo_color = c.linear_to_srgb() if LOOK.has(n) else c; s.roughness = .9; var t: String = {"Pink": "plastered_wall_04", "White": "white_plaster_rough_01", "Cream": "painted_plaster_wall", "YellowStone": "old_sandstone_02", "RedStone": "red_sandstone_wall", "Marble": "marble_01", "Stone": "sandstone_blocks_05", "Wood": "weathered_brown_planks", "Grass": "leafy_grass"}.get(n, "")
-	if t != "":
-		var im := Disk.image("res://assets/tex/%s_color.jpg" % t); im.resize(1024, 1024); im.convert(Image.FORMAT_RGB8); im.generate_mipmaps(); var by := im.get_data(); var k := Color8(by[-3], by[-2], by[-1]).srgb_to_linear(); im.compress(Image.COMPRESS_S3TC); s.albedo_texture = ImageTexture.create_from_image(im); var q := c if n != "Grass" else Color(.2, .25, .1); s.albedo_color = Color(minf(q.r / k.r, 3.), minf(q.g / k.g, 3.), minf(q.b / k.b, 3.)).linear_to_srgb() if LOOK.has(n) else Color.WHITE
-		var nm := Disk.image("res://assets/tex/%s_normal.jpg" % t); nm.generate_mipmaps(true); s.normal_enabled = true; s.normal_texture = ImageTexture.create_from_image(nm); s.normal_scale = .7; s.uv1_scale = Vector3(.33, .33, .33); s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	if n == "Glass" or n == "Green": s.roughness = .15; s.metallic_specular = .7
-	if n == "Brass": s.metallic = .85; s.roughness = .35
 	if n == "Water": _lm[n] = _mat("water"); return _lm[n]
+	if STONE.has(n) or n in ["Green", "Wood", "Glass"]:
+		var q: ShaderMaterial = _mat("stone").duplicate(); var o: Color = LOOK[n][1] if LOOK.has(n) else Color(.17, .10, .06); q.set_shader_parameter("paint", Vector3(o.r, o.g, o.b)); q.set_shader_parameter("kind", 2 if n == "Glass" else 1 if n in ["Green", "Wood"] else 0)
+		if STONE.has(n): q.set_shader_parameter("lay", STONE[n][0]); q.set_shader_parameter("size", STONE[n][1]); q.set_shader_parameter("wear", STONE[n][2]); q.set_shader_parameter("rubble", n == "YellowStone")
+		_lm[n] = q; return q
+	var s := StandardMaterial3D.new(); s.albedo_color = m.albedo_color if m is StandardMaterial3D else Color.WHITE; s.roughness = .9
+	if n == "Grass": var im := Disk.image("res://assets/tex/leafy_grass_color.jpg"); im.resize(1024, 1024); im.generate_mipmaps(); im.compress(Image.COMPRESS_S3TC); s.albedo_texture = ImageTexture.create_from_image(im); s.albedo_color = Color.WHITE; s.uv1_scale = Vector3(.33, .33, .33); s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	if n == "Dark": s.albedo_color = Color(.09, .075, .065)
+	if n == "Brass": s.metallic = .85; s.roughness = .42
 	_lm[n] = s; return s
 func _first(n: Node) -> MeshInstance3D: var l := n.find_children("*", "MeshInstance3D", true, false); return l[0] if l.size() else null

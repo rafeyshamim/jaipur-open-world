@@ -58,4 +58,4 @@ Skin, hair and cloth textures are recoloured by the script.
 | Land cover | ESA WorldCover 2021 | CC BY 4.0 |
 
 # Textures and skies
-Poly Haven (CC0). Hindi letters: Noto Sans Devanagari (SIL OFL 1.1). Sounds, landmarks, street parts, trees and signs were made for this game.
+Poly Haven (CC0), among them bark_brown_02, palm_tree_bark and the leaf photos of jacaranda_tree, island_tree_01 and shrub_02. Hindi letters: Noto Sans Devanagari (SIL OFL 1.1). Sounds, landmarks, street parts, trees and signs were made for this game.

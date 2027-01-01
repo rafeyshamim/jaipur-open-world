@@ -59,7 +59,7 @@ Gamepad: sticks, triggers = gas and brake, A jump, B crouch, Y use, X pick up a 
 ## Build and check
 Rebuild the map: `python tools/fetch.py buildings osm dem cover heights`, `tools/prepare.py`, `tools/bake.py`, `tools/far.py` (all with `~/.cache/jaipur-venv/bin/python`); parts: `blender -b -P tools/kit.py`; landmarks: `tools/landmarks/build.py`.
 
-`./check.sh PART` lets the game play and check itself (parts: base, drive, drive2, friend, taxi, fare, places, phys, fight, speed, zoo, looks, views), `./lint.sh` checks the scripts, `./shot.sh` takes pictures.
+`./check.sh PART` lets the game play and check itself (parts: base, drive, drive2, friend, taxi, fare, places, phys, fight, speed, fast, cost, zoo, looks, views), `./lint.sh` checks the scripts, `./shot.sh` takes pictures.
 
 ## Rights
 Map data © OpenStreetMap contributors and Overture Maps, under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/); the city files on the releases page are a database made from it and are under the ODbL too. Models, textures and other sources keep their own licences, all listed in [CREDITS.md](CREDITS.md). The game's own code has no open licence for now: all rights reserved.

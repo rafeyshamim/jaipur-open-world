@@ -1,16 +1,18 @@
 extends Node3D
 ## Jaipur: puts everything together
-var city := City.new(); var sky := SkyTime.new(); var player := Player.new(); var traffic := Traffic.new(); var people := People.new(); var friend := Friend.new(); var ui := UI.new(); var animals := Animals.new(); var fx3 := Fx.new(); var net: Net; var cam: Camera3D
+var city := City.new(); var sky := SkyTime.new(); var player := Player.new(); var traffic := Traffic.new(); var people := People.new(); var friend := Friend.new(); var ui := UI.new(); var animals := Animals.new(); var fx3 := Fx.new(); var mirror := Mirror.new(); var blur := Blur.new(); var net: Net; var cam: Camera3D
 var money := 3000; var opt := {"sens": 1., "vol": .8, "fov": 74., "people": 44., "cars": 28., "day": 48., "quality": 3, "rain": 1., "outside": false, "who": "arjun"}; var rides := []; var amb := {}; var fx := AudioStreamPlayer.new(); var radio := AudioStreamPlayer.new(); var target := {}; var taxi_ride: Ride; var taxi_path := PackedVector3Array(); var taxi_seg := 0; var taxi_driver: Person; var test := false; var started := false; var bag := {}; var lampson := false; var cols := []
 func _ready() -> void:
+	mirror.sky = sky; add_child(mirror); blur.enabled = false; var comp := Compositor.new(); comp.compositor_effects = [blur]; sky.we.compositor = comp
 	net = Net.new(); add_child(city); add_child(sky); add_child(player); cam = player.cam
 	for n in [traffic, people]: n.net = net; n.city = city; n.player = player; add_child(n)
 	add_child(fx3); player.punched.connect(_punch); player.died.connect(_faint); player.hurt.connect(func(_f): ui.flash = 1.); traffic.knocked.connect(_wire); people.up_again.connect(func(p): ui.chat({"m": "Man", "f": "Woman"}[p.sex], People.TALK.up[randi() % People.TALK.up.size()]))
 	animals.net = net; animals.city = city; animals.player = player; add_child(animals)
 	friend.net = net; friend.city = city; friend.player = player; friend.main = self; ui.main = self; player.ui = ui; add_child(ui); add_child(friend); add_child(fx); add_child(radio); radio.stream = load("res://assets/sound/radio.wav"); radio.volume_db = -14.; radio.finished.connect(func(): radio.play())
 	for n in ["city", "crowd", "birds", "night"]: var a := AudioStreamPlayer.new(); a.stream = load("res://assets/sound/%s.wav" % n); a.volume_db = -60.; a.finished.connect(a.play); add_child(a); a.play(randf() * 5.); amb[n] = a
-	var a := OS.get_cmdline_user_args(); test = a.size() > 0; load_game(); if "check" in a and not ("speed" in a or "looks" in a or "zoo" in a or "views" in a): opt.quality = 0
+	var a := OS.get_cmdline_user_args(); test = a.size() > 0; load_game(); if "check" in a and not ("speed" in a or "fast" in a or "cost" in a or "looks" in a or "zoo" in a or "views" in a): opt.quality = 0
 	for k in opt: set_opt(k, opt[k])
+	_warm()
 	if test and a[0] == "shot": _shots(a); return
 	if test: add_child(load("res://tools/check.gd").new()); return
 	ui.fade.color.a = 1.; await start(player.global_position); ui.fade.create_tween().tween_property(ui.fade, "color:a", 0., 1.5); hold(false); ui.say("Welcome to Jaipur\nEsc: menu   M: map   T: talk to Claude", 7.); friend.say("Khamma ghani! I am right here. Press T to talk to me, or just say 'follow me'.")
@@ -58,7 +60,7 @@ func _process(d: float) -> void:
 	if town >= 0: var dens := clampf(town / 60., .15, 1.); var day := 1. - sky.night; for k in [["city", linear_to_db(dens * (.35 + .65 * day)) - 15.], ["crowd", linear_to_db(clampf(people.walkers.size() / 40., .02, 1.) * (.2 + .8 * day)) - 14.], ["birds", linear_to_db(maxf(.01, (1.2 - dens) * day)) - 20.], ["night", linear_to_db(maxf(.01, sky.night)) - 24.]]: amb[k[0]].create_tween().tween_property(amb[k[0]], "volume_db", k[1], 1.)
 	people.want = int(opt.people * (1. - .7 * sky.night)); traffic.want = int(opt.cars * (1. - .5 * sky.night)); _aim(); _taxi(d)
 	_weather(d); if Engine.get_process_frames() % 25 == 0: _lamps(p)
-	_beams(p); _fare(d)
+	_beams(p); _fare(d); blur.enabled = opt.quality > 0 and player.ride != null and player.ride.linear_velocity.length() > 4.
 	if player.ride and not player.passenger: player.ride.lights(sky.night > .35 or lampson)
 	if player.global_position.y < city.ground(p.x, p.z) - 12.: player.global_position = free_spot(p)
 	for i in range(rides.size() - 1, -1, -1): if rides[i] != player.ride and rides[i].global_position.distance_to(p) > 200. and rides[i] != taxi_ride: rides[i].queue_free(); rides.remove_at(i)
@@ -183,7 +185,7 @@ func act() -> void:
 				else: ui.open_shop("Bazaar shop", [["Jaipuri quilt", 1200], ["Lahariya dupatta", 350], ["Mojri shoes", 450], ["Lac bangles", 150], ["Blue pottery cup", 220], ["Ghevar (sweet)", 280]])
 		_: if CARS.has(target.k): _take(target.tile, target.k, target.i)
 func _out(t: Node3D, n: String, i: int) -> Ride:
-	var b: PackedFloat32Array = t.get_meta("spots")[n]; var at := Vector3(b[i * 16 + 3], b[i * 16 + 7] + .04, b[i * 16 + 11]) + t.position; var yaw := atan2(b[i * 16 + 2], b[i * 16 + 10]); var u := int(b[i * 16 + 12] * 9.99); b[i * 16 + 5] = 0.; t.get_meta("spots")[n] = b; (t.get_node(n) as MultiMeshInstance3D).multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(.0001, .0001, .0001)), Vector3(0, -50, 0)))
+	var b: PackedFloat32Array = t.get_meta("spots")[n]; var at := Vector3(b[i * 16 + 3], b[i * 16 + 7] + .04, b[i * 16 + 11]) + t.position; var yaw := atan2(b[i * 16 + 2], b[i * 16 + 10]); var u := int(b[i * 16 + 12] * 9.99); b[i * 16 + 5] = 0.; t.get_meta("spots")[n] = b; city.take_away(t, n, Vector3(b[i * 16 + 3], b[i * 16 + 7], b[i * 16 + 11]))
 	var col := [Color(.72, .72, .72), Color(.55, .56, .58), Color(.06, .06, .07), Color(.36, .02, .02), Color(.03, .07, .22), Color(.70, .68, .62), Color(.16, .17, .18), Color(.02, .16, .14), Color(.50, .22, .02), Color(.26, .20, .13)][clampi(u, 0, 9)] as Color; return spawn(CARS[n], at, yaw, col.linear_to_srgb() if CARS[n] not in ["auto", "bicycle"] else null)
 func _take(t: Node3D, n: String, i: int) -> Ride: var r := _out(t, n, i); player.enter(r); return r
 func spawn(kind: String, at: Vector3, yaw: float, tint = null) -> Ride: var r := Ride.make(kind, tint); r.position = at; r.rotation.y = yaw; add_child(r); r.reset_physics_interpolation(); rides.append(r); _wire(r, 0.); return r
@@ -348,8 +350,8 @@ func set_opt(k: String, v) -> void:
 		"quality": _quality(int(v))
 ## 0 fast, 1 balanced, 2 best, 3 ray traced light (light really bounces from wall to wall)
 func _quality(q: int) -> void:
-	var vp := get_viewport(); var e: Environment = sky.env; vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2; vp.scaling_3d_scale = [.62, .85, 1., .85][q]; vp.fsr_sharpness = .35; vp.mesh_lod_threshold = [2., 1., .7, .7][q]
-	e.ssao_enabled = q > 0; e.ssil_enabled = q == 2; e.ssr_enabled = q > 1; e.volumetric_fog_enabled = q > 0; e.sdfgi_enabled = q == 3
+	var vp := get_viewport(); var e: Environment = sky.env; vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2; vp.scaling_3d_scale = [.62, .85, 1., .85][q]; vp.fsr_sharpness = .2; vp.mesh_lod_threshold = [2., 1., .7, .7][q]
+	e.ssao_enabled = q > 0; e.ssil_enabled = q == 2; e.ssr_enabled = q > 1; e.volumetric_fog_enabled = q > 0; e.sdfgi_enabled = q == 3; mirror.visible = q > 1
 	sky.sun.directional_shadow_max_distance = [130., 240., 320., 280.][q]; RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 8192, 4096][q], true); RenderingServer.directional_soft_shadow_filter_set_quality([1, 2, 3, 3][q]); RenderingServer.positional_soft_shadow_filter_set_quality([1, 2, 3, 3][q]); vp.positional_shadow_atlas_size = [1024, 2048, 4096, 4096][q]; city.near = [1, 2, 3, 2][q]
 func save() -> void: if not test: FileAccess.open("user://save.json", FileAccess.WRITE).store_string(JSON.stringify({"ver": 2, "x": player.global_position.x, "z": player.global_position.z, "yaw": player.look.x, "money": money, "opt": opt, "hour": sky.hour, "bag": bag}))
 func load_game() -> void:
@@ -357,6 +359,10 @@ func load_game() -> void:
 	if test or not FileAccess.file_exists("user://save.json"): return
 	var s = JSON.parse_string(FileAccess.get_file_as_string("user://save.json")); if s is Dictionary: player.position = Vector3(s.x, 0, s.z); player.look.x = s.yaw; money = int(s.money); sky.hour = s.hour; bag = s.bag; for k in s.opt: if opt.has(k): opt[k] = s.opt[k]
 	if s is Dictionary and int(s.get("ver", 1)) < 2: opt.quality = 3      # saved before the better picture existed
+## one of each vehicle surface deep under the ground while the game loads: their shaders are ready before the first ride
+func _warm() -> void:
+	var l := []; for k in ["auto", "motorbike"]: var r := Ride.make(k, Color.RED); r.process_mode = Node.PROCESS_MODE_DISABLED; r.collision_layer = 0; r.position = Vector3(player.position.x, -400., player.position.z); add_child(r); l.append(r)
+	await get_tree().create_timer(4.).timeout; for r in l: r.queue_free()
 func _notification(w: int) -> void: if w == NOTIFICATION_WM_CLOSE_REQUEST: save()
 # ---- pictures for checking: -- shot name lat lon height yaw pitch hour ...
 func _shots(a: PackedStringArray) -> void:
@@ -373,4 +379,10 @@ func _shots(a: PackedStringArray) -> void:
 		for k in 40: await get_tree().process_frame
 		print("SHOT ", a[i], " load ", ms, " ms, frame ", (Time.get_ticks_usec() - t) / 40000., " ms, draws ", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), " tris ", int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000), "k vram ", int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1e6), " cars ", traffic.cars.size(), " people ", people.walkers.size())
 		get_viewport().get_texture().get_image().save_jpg(OS.get_environment("SHOT") + "/" + a[i] + ".jpg", .9)
+		if OS.get_environment("TUNE") != "":            # the same picture with other values: [{"name": "x", "K": {}, "env": {}, "sun": {}, "vp": {}}]
+			for v: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("TUNE"))):
+				sky.K.merge(v.get("K", {}), true); 
+				for o in [["env", sky.env], ["sun", sky.sun], ["vp", get_viewport()], ["mirror", mirror]]:
+					for p in v.get(o[0], {}): o[1].set(p, v[o[0]][p])
+				await get_tree().create_timer(1.2).timeout; get_viewport().get_texture().get_image().save_jpg(OS.get_environment("SHOT") + "/" + a[i] + "_" + v.name + ".jpg", .9)
 	get_tree().quit()

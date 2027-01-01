@@ -27,15 +27,37 @@ static func body(kind: String, tint = null) -> Node3D:
 		mi.visibility_range_end = 420.
 		for i in mi.mesh.get_surface_count():
 			var mt := mi.mesh.surface_get_material(i); if mt == null: continue
-			if tint != null and mt.resource_name.begins_with("Paint"): mt = mt.duplicate(); mt.albedo_color = tint; mt.roughness = .28; mt.metallic = .15; mt.clearcoat_enabled = true; mt.clearcoat = 1.; mt.clearcoat_roughness = .06; mi.set_surface_override_material(i, mt)
-			elif kind == "motorbike" and tint != null and mt.resource_name.begins_with("Atlas"): var m2 := ShaderMaterial.new(); m2.shader = load("res://shaders/atlas.gdshader"); m2.set_shader_parameter("tex", mt.albedo_texture); m2.set_shader_parameter("one", tint); mi.set_surface_override_material(i, m2)
-			elif mt.resource_name.begins_with("HeadLight") or mt.resource_name.begins_with("TailLight"): mi.set_surface_override_material(i, _lamp(mt.resource_name.begins_with("Head")))
+			var wh := str(mi.name).begins_with("Wheel") or str(mi.get_parent().name).begins_with("Wheel"); mi.set_surface_override_material(i, look(kind, mt, tint, wh))
 	if kind in ["auto", "erickshaw"]: var sb := m.find_child("Steer*", true, false); if sb: sb.visible = false              # the body already has a handlebar
 	return m
+## real surfaces for every part of a vehicle, chosen by the name of its material: paint, glass, lamps and "Atlas" (rubber, alloy, plastic)
+static var _mk := {}
+static func _sh(n: String) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % n); return m
+static func look(kind: String, mt: Material, tint = null, wheel := false) -> Material:
+	var n := mt.resource_name; var c: Color = tint if tint != null else (mt as BaseMaterial3D).albedo_color if mt is BaseMaterial3D else Color.WHITE
+	if n.begins_with("HeadLight") or n.begins_with("TailLight"): return _lamp(n.begins_with("Head"))
+	var part := "Paint" if n.begins_with("Paint") else "Glass" if n.begins_with("Glass") else "Atlas" if n.begins_with("Atlas") else ""; if part == "": return mt
+	var key := "Glass" if part == "Glass" else "%s %s %s %s" % [kind, part, wheel, c.to_html() if part == "Paint" or tint != null else ""]
+	if not _mk.has(key):
+		var m := _sh({"Paint": "paint", "Glass": "glass", "Atlas": "atlas"}[part]); _mk[key] = m
+		if part != "Glass": m.set_shader_parameter("wheel", 1. if wheel else 0.); m.set_shader_parameter("seed", fposmod(hash(key) * .001, 1.))
+		if part == "Paint": m.set_shader_parameter("own", true); m.set_shader_parameter("one", c)
+		if part == "Atlas":
+			var re: bool = kind == "motorbike" and tint != null; m.set_shader_parameter("tex", mt.albedo_texture); m.set_shader_parameter("bike", like(kind) in ["motorbike", "scooter", "bicycle"]); m.set_shader_parameter("recolor", 1. if re else 0.); if re: m.set_shader_parameter("one", c)
+	return _mk[key]
+## the same for parked ones, which city.gd draws many at a time: their colour comes from the instance
+const PARKED := {"pbike": "motorbike", "pscooter": "scooter", "pcar": "hatchback", "pcar2": "sedan", "pauto": "auto", "pvan": "van", "cycle": "bicycle"}
+static func parked(n: String, mt: Material) -> Material:
+	var k: String = PARKED[n]; var q := mt.resource_name; if q.begins_with("Glass"): return look(k, mt)
+	if q.begins_with("HeadLight") or q.begins_with("TailLight"): var l := _lamp(q.begins_with("Head")).duplicate() as ShaderMaterial; l.set_shader_parameter("lit", 0.); return l
+	if q.begins_with("Atlas"): var a := _sh("atlas"); a.set_shader_parameter("tex", mt.albedo_texture); a.set_shader_parameter("bike", n in ["pbike", "pscooter", "cycle"]); a.set_shader_parameter("recolor", 1. if n == "pbike" else 0.); return a
+	if not q.begins_with("Paint"): return mt
+	var p := _sh("paint"); var w: Dictionary = specs()[k].wheels; var f: Array = w.get("Wheel_FL", w.get("Wheel_F")); var r: Array = w.get("Wheel_RL", w.get("Wheel_R")); if n in ["pcar", "pcar2", "pvan"]: p.set_shader_parameter("hub", Vector4(f[2], r[2], f[1], float(specs()[k].wheel_radius.front) * .74))
+	return p
 static var _lm := {}
 static func _lamp(head: bool) -> ShaderMaterial:
 	if not _lm.has(head):
-		var s := Shader.new(); s.code = "shader_type spatial; global uniform float night; uniform vec3 c; void fragment(){ ALBEDO=c; ROUGHNESS=.2; EMISSION=c*(.05+night*5.);}"; var m := ShaderMaterial.new(); m.shader = s; m.set_shader_parameter("c", Vector3(1, .93, .75) if head else Vector3(.8, .03, .02)); _lm[head] = m
+		var m := _sh("lamp"); m.set_shader_parameter("c", Vector3(1, .93, .75) if head else Vector3(.8, .03, .02)); _lm[head] = m
 	return _lm[head]
 static func make(k: String, tint_ = null) -> Ride:
 	var r := Ride.new(); r.kind = k; r.tint = tint_; r.d = specs()[k]; r.p = P[k]; r.model = body(k, tint_); r.add_child(r.model); r.two = like(k) in ["motorbike", "scooter", "bicycle"]; r.mass = r.p[0]; var zf := 0.; var zr := 0.; var nf := 0; var nr := 0

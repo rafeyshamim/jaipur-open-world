@@ -8,14 +8,22 @@ func _ready() -> void:
 	m = get_parent(); if not "speed" in OS.get_cmdline_user_args(): get_window().mode = Window.MODE_WINDOWED; get_window().size = Vector2i(960, 540)
 	await get_tree().process_frame; var a := OS.get_cmdline_user_args(); var t0 := Time.get_ticks_msec(); await m.start(m.player.global_position); m.hold(false); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; while not m.net.ready(): await get_tree().process_frame
 	print("ready in ", Time.get_ticks_msec() - t0, " ms")
-	for p in ["base", "drive", "drive2", "friend", "taxi", "places", "views", "speed", "zoo", "phys", "looks", "fight", "fare"]:
-		if (a.size() < 2 and p not in ["views", "speed", "zoo", "looks"]) or p in a: ran += 1; await call(p)
+	for p in ["base", "drive", "drive2", "friend", "taxi", "places", "views", "speed", "zoo", "phys", "looks", "fast", "cost", "fight", "fare"]:
+		if (a.size() < 2 and p not in ["views", "speed", "zoo", "looks", "fast", "cost"]) or p in a: ran += 1; await call(p)
 	ok("something was tested", ran > 0)
 	print("RESULT ", "ALL GOOD" if bad == 0 else "%d FAILED" % bad); get_tree().quit()
 func base() -> void:
 	var g := Geo.xz(26.98547, 75.85397); ok("map projection", g.distance_to(Vector2(2705.6, -6968.0)) < 60., g); var p: Player = m.player; await w(.5); ok("stands on the ground", p.is_on_floor(), p.global_position); ok("height is right", absf(p.global_position.y - m.city.ground(p.global_position.x, p.global_position.z)) < 1.)
 	var s := p.global_position; press(KEY_W, true); await w(2.5); press(KEY_W, false); ok("walks", s.distance_to(p.global_position) > 2.5, s.distance_to(p.global_position)); s = p.global_position; press(KEY_SPACE, true); await w(.25); press(KEY_SPACE, false); ok("jumps", p.global_position.y > s.y + .2); await w(1.); await w(4.)
 	ok("street name", m.net.name_at(p.global_position) != "", m.net.name_at(p.global_position)); ok("people", m.people.walkers.size() > 15, m.people.walkers.size()); ok("traffic", m.traffic.cars.size() > 10, m.traffic.cars.size()); ok("sellers in shops", m.people.sellers.size() > 0, m.people.sellers.size()); var c: int = m.money; m.buy("Kulhad chai", 15); ok("buying", m.money == c - 15)
+	var tt: Node3D = m.city.tiles[City.key(p.global_position)]; var sp: Dictionary = tt.get_meta("spots")
+	for k in ["pbike", "pscooter", "pcar", "pcar2"]:
+		if not sp.has(k): continue
+		var last := -1
+		for i in sp[k].size() / 16: if sp[k][i * 16 + 5] != 0. and Vector3(sp[k][i * 16 + 3], sp[k][i * 16 + 7], sp[k][i * 16 + 11]).distance_to(p.global_position - tt.position) > 30.: last = i; break      # near ones are real vehicles already
+		if last < 0: continue
+		var o := Vector3(sp[k][last * 16 + 3], sp[k][last * 16 + 7], sp[k][last * 16 + 11]); var seen := func() -> int: return tt.get_children().filter(func(e): return e.get_meta("kind", "") == k and range(e.multimesh.instance_count).any(func(i): return e.multimesh.get_instance_transform(i).origin.distance_to(o) < .05)).size()
+		var a0: int = seen.call(); var r: Ride = m._out(tt, k, last); await w(.3); ok("a parked vehicle is taken from the street: " + k, a0 == 1 and seen.call() == 0 and r.global_position.distance_to(o + tt.position) < 1., "%d then %d, %.2f m" % [a0, seen.call(), r.global_position.distance_to(o + tt.position)]); m.rides.erase(r); r.queue_free(); break
 	var h := {}; for q in m.people.walkers: h[q.p.who] = 1
 	ok("different people", h.size() > 4, h.keys()); var r: PackedVector3Array = m.net.route(p.global_position, m.friend.find("amer").pos); ok("way to Amer (really about 10 km)", Net.length(r) > 7500. and Net.length(r) < 13000., Net.length(r))
 	m.ui.toggle_map(); await w(.4); ok("map opens", m.ui.big.visible); m.ui.toggle_map(); var f := Time.get_ticks_usec(); for i in 60: await get_tree().process_frame
@@ -33,7 +41,7 @@ func _drive(half: int) -> void:
 		if (Ride.P.keys().find(k) % 2) != half: continue
 		var r: Ride = m.spawn(k, q[1] + Vector3.UP * .25, atan2(-f.x, -f.z)); m.player.enter(r); await w(.8); var tilt: float = r.global_basis.y.y; var y: float = r.global_position.y - m.city.ground(r.global_position.x, r.global_position.z); var a := r.global_position; press(KEY_W, true); await w(2.5); var v1 := r.v; var gone := a.distance_to(r.global_position); press(KEY_W, false); press(KEY_S, true); var t := 0.
 		while r.v > .6 and t < 5.: await get_tree().physics_frame; t += 1. / 60.
-		press(KEY_S, false); ok("drives " + k, v1 > minf(2., Ride.P[k][2] * .25) and tilt > .97 and r.global_basis.y.y > .9 and absf(y) < .25 and t < 4., "%.1f m in 2.5 s, %d km/h, stops in %.1f s, stands %.2f m off" % [gone, v1 * 3.6, t, y]); r.stop(); m.player.leave(); m.rides.erase(r); r.queue_free(); await get_tree().physics_frame
+		press(KEY_S, false); ok("drives " + k, v1 > minf(2., Ride.P[k][2] * .25) and tilt > .97 and r.global_basis.y.y > .9 and absf(y) < .25 and t < 4., "%s f %.1f m in 2.5 s, %d km/h, stops in %.1f s, stands %.2f m off" % [Engine.get_frames_per_second(), gone, v1 * 3.6, t, y]); r.stop(); m.player.leave(); m.rides.erase(r); r.queue_free(); await get_tree().physics_frame
 	var z: Ride = m.spawn("sedan", q[1] + Vector3.UP * .3, 0.); await w(.5); z.global_position.y -= 5.; await w(1.); ok("a car under the ground comes back up", absf(z.global_position.y - m.city.ground(z.global_position.x, z.global_position.z)) < .3); m.rides.erase(z); z.queue_free()
 	ok("out of the vehicle", m.player.ride == null); m.opt.cars = 28.; m.opt.people = 44.
 ## the garage and a paid ride with a passenger
@@ -106,6 +114,35 @@ func speed() -> void:
 			var n: Dictionary = m.net.nearest(q.pos, 0, 2); await m.jump(n.at if n.i >= 0 else q.pos); await w(3.); var t := []; var last := Time.get_ticks_usec()
 			for i in 300: m.player.rotation.y += TAU / 300.; await get_tree().process_frame; var now := Time.get_ticks_usec(); t.append((now - last) / 1000.); last = now
 			t.sort(); ok("speed " + l, t[150] < 25., "middle %.1f ms, slowest 1%% %.1f ms" % [t[150], t[296]])
+## pictures and frame times while riding fast: SHOT=folder ./check.sh fast
+func fast() -> void:
+	get_window().size = Vector2i(1920, 1080); DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); m.sky.hour = 16.; var q: PackedVector3Array = _road()[0]; await m.jump(q[0]); var f := (q[2] - q[0]).normalized()
+	if OS.get_environment("TUNE") == "plain": m.mirror.queue_free(); m.blur.strength = 0.; m.sky.we.compositor = null
+	for k in ["superbike", "sedan"]:
+		var r: Ride = m.spawn(k, q[1] + Vector3.UP * .25, atan2(-f.x, -f.z)); m.player.enter(r); m.opt.outside = k == "sedan"; await w(1.5); press(KEY_W, true); await w(1.); var t := []; var g := []; var c := []; var vr := get_viewport().get_viewport_rid(); RenderingServer.viewport_set_measure_render_time(vr, true); var last := Time.get_ticks_usec(); var end := last + 2500000
+		while last < end: await get_tree().process_frame; g.append(RenderingServer.viewport_get_measured_render_time_gpu(vr)); c.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000. + Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.); var now := Time.get_ticks_usec(); t.append((now - last) / 1000.); last = now
+		await _pic("fast_" + k); t.sort(); g.sort(); c.sort(); press(KEY_W, false); ok("rides fast " + k, r.v > 5. and t[t.size() / 2] < 30., "%d km/h, middle %.1f ms, slowest 1%% %.1f ms, graphics card %.1f ms, scripts %.1f ms" % [r.v * 3.6, t[t.size() / 2], t[int(t.size() * .99)], g[g.size() / 2], c[c.size() / 2]]); m.player.leave(); m.rides.erase(r); r.queue_free(); await w(.3)
+	m.opt.outside = false
+## what each part of the picture costs on the graphics card: ./check.sh cost
+func cost() -> void:
+	get_window().size = Vector2i(1920, 1080); DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); m.sky.hour = 10.; m.sky.speed = 0.; var q := Geo.xz(26.92170, 75.82645); await m.jump(Vector3(q.x, 0, q.y)); m.player.look = Vector2(-deg_to_rad(195.), 0.); m.traffic.want = 0; m.people.want = 0; m.traffic.clear(); await w(5.)
+	var vr := get_viewport().get_viewport_rid(); RenderingServer.viewport_set_measure_render_time(vr, true); var e: Environment = m.sky.env; var s: DirectionalLight3D = m.sky.sun; var v := get_viewport()
+	var all := func() -> float:
+		await w(.35); var g := []
+		for i in 30: await get_tree().process_frame; g.append(RenderingServer.viewport_get_measured_render_time_gpu(vr))
+		g.sort(); return g[15]
+	var base: float = await all.call(); print("size all ", "%.1f ms" % base)
+	for k in [["bounced light", e, "sdfgi_enabled"], ["ssao", e, "ssao_enabled"], ["ssr", e, "ssr_enabled"], ["volumetric fog", e, "volumetric_fog_enabled"], ["glow", e, "glow_enabled"], ["sun shadows", s, "shadow_enabled"], ["soft split edges", s, "directional_shadow_blend_splits"], ["street mirror", m.mirror, "visible"], ["grass", m.find_child("Grass", true, false), "visible"], ["scale .67", v, "scaling_3d_scale", .67], ["sun size 0", s, "light_angular_distance", 0.]] + ["Ground", "Walls", "kit", "Land"].map(func(n): return [n, n]):
+		if k.size() > 2:
+			if k[1] == null: continue
+			var old = k[1].get(k[2]); if typeof(old) == TYPE_BOOL and not old: continue
+			k[1].set(k[2], k[3] if k.size() > 3 else false); var x: float = await all.call(); print("size ", k[0], " %.1f ms" % (base - x)); k[1].set(k[2], old); await w(.2); continue
+		var hid := []
+		for t in m.city.tiles.values():
+			for c in t.get_children():
+				if c is GeometryInstance3D and c.visible and (c.name == k[0] or k[0] == "kit" and c is MultiMeshInstance3D): c.visible = false; hid.append(c)
+		var y: float = await all.call(); print("size ", k[0], " %.1f ms" % (base - y)); for c in hid: c.visible = true
+	ok("measured", base > 0.)
 ## every kind of animal seen from close by: SHOT=folder ./check.sh zoo
 func zoo() -> void:
 	get_window().size = Vector2i(1280, 720); m.sky.hour = 10.; m.friend.order("wait"); var done := {}

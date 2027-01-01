@@ -128,52 +128,7 @@ for x in (-.52, -.2, .2, .52): b.cyl((x, 0, 7.38), (x, 0, 7.54), .035, C('8c5b3f
 for z_ in (7.4, 7.18, 6.96, 6.74): b.cyl((-.13, 0, z_), (.13, 0, z_), .03, C('e8e0d0'), 5)
 b.box(-.2, -.32, 1.5, .2, -.12, 2.05, C('7c8285')); b.cyl((.07, -.1, 1.9), (.1, -.05, 7.2), .015, BLACK, 4); b.cyl((0, 0, 5.9), (0, 1.05, 6.35), .028, C('6c7276'), 6); b.box(-.11, .95, 6.3, .11, 1.5, 6.4, C('c9ccce')); b.face([(-.09, 1.46, 6.295), (.09, 1.46, 6.295), (.09, 1.0, 6.295), (-.09, 1.0, 6.295)], C('fff0d8', 0.)); b.save('pole')
 b = B(); b.cyl((0, 0, 0), (0, 0, .5), .14, C('5b6064'), 8); b.cyl((0, 0, .5), (0, 0, 8.), .085, C('6c7276'), 8, .055); b.cyl((0, 0, 8.), (0, 1.7, 8.35), .04, C('6c7276'), 6); b.box(-.14, 1.35, 8.28, .14, 2.05, 8.4, C('c9ccce')); b.face([(-.11, 2.0, 8.275), (.11, 2.0, 8.275), (.11, 1.45, 8.275), (-.11, 1.45, 8.275)], C('ffe2b0', 0.)); b.save('lamp')
-# ---- trees: branches + cards with leaf twigs
-def twig(kind, seed, S=1024):
-    import numpy as np; import colorsys; r = random.Random(seed); im = np.zeros((S, S, 4), 'f4'); Y, X = np.mgrid[0:S, 0:S]; base = {'neem': (.30, .39, .13), 'broad': (.20, .32, .11), 'dry': (.41, .44, .18), 'palm': (.27, .36, .14)}[kind]; im[..., :3] = [c ** 1 for c in base]
-    def leaf(cx, cy, a, L, W_, sh):
-        x0, x1, y0, y1 = [int(max(0, min(S, v))) for v in (cx - L, cx + L, cy - L, cy + L)]
-        if x1 <= x0 or y1 <= y0: return
-        x, y = X[y0:y1, x0:x1] - cx, Y[y0:y1, x0:x1] - cy; u = (x * math.cos(a) + y * math.sin(a)) / L; v = (-x * math.sin(a) + y * math.cos(a)) / W_; ins = (u > 0) & (u < 1) & (np.abs(v) < np.sin(np.clip(u, 0, 1) ** .75 * math.pi) ** .8); s_ = sh * (1 - .28 * (np.abs(v) < .1)) * (.85 + .3 * (v > 0)); c = im[y0:y1, x0:x1]; col = np.stack([b_ * s_ * (1 + .1 * q) for b_, q in zip(base, (r.uniform(-1, 1.6), r.uniform(-.5, .5), 0))], -1); c[ins] = np.concatenate([np.clip(col, 0, 1), np.ones(col.shape[:2] + (1,))], -1)[ins]
-    def stem(x, y, a, L, w):
-        for i in range(int(L)): x += math.cos(a); y += math.sin(a); a += r.uniform(-.012, .012); q = int(max(1, w * (1 - i / L))); im[int(max(0, y - q)):int(max(0, y + q)), int(max(0, x - q)):int(max(0, x + q))] = (.27, .22, .14, 1); yield x, y, a, i / L
-    if kind == 'palm':
-        for i in range(90): t = i / 90; [leaf(S / 2, S - S * t * .98 - 6, -math.pi / 2 + s_ * (1.05 - .5 * t), S * .46 * math.sin(math.pi * (.12 + .8 * t)) + 30, 9, r.uniform(.75, 1.2)) for s_ in (-1, 1)]
-        im[:, S // 2 - 5:S // 2 + 5] = (.42, .42, .2, 1)
-    else:
-        for j in range(15):
-            j = j * 10 / 14; a = -math.pi / 2 + (j - 5) * .27 + r.uniform(-.1, .1); L0 = S * r.uniform(.62, .84) * (1 - abs(j - 5) * .03)
-            for x, y, d, t in list(stem(S / 2, S * .97, a, L0, 5)):
-                if int(t * L0) % (8 if kind != 'broad' else 13) == 0 and t > .12:
-                    for s_ in (-1, 1): leaf(x, y, d + s_ * r.uniform(.6, 1.1), S * (.05 if kind != 'broad' else .066) * r.uniform(.7, 1.2), S * (.0085 if kind != 'broad' else .021), r.uniform(.55, 1.3))
-    im[..., 3][:2] = 0; img = bpy.data.images.new(kind, S, S, alpha=True); img.pixels.foreach_set(im[::-1].ravel()); img.filepath_raw = f'{OUT}leaf_{kind}.png'; img.file_format = 'PNG'; img.save()
-[twig(k, i) for i, k in enumerate(('neem', 'broad', 'dry', 'palm'))]
-def tree(name, leaf, H, spread, bark, seed, cards, card=1.5, trunk=.26):
-    r = random.Random(seed); b = B(); ends = []
-    def grow(p, d, L, w, k):
-        q = p
-        for i in range(2 if k else 3): d = (d + V((r.uniform(-.2, .2), r.uniform(-.2, .2), r.uniform(-.05, .15)))).normalized(); n = q + d * L / (2 if k else 3); b.cyl(q, n, w, bark, 7 if k < 1 else 5 if k < 2 else 4, w * .8, False, 'Bark'); q = n; w *= .8
-        if k >= 1: ends.append((q, d, k))
-        if k == 3: return
-        for i in range(4 if k == 0 else 3): a = i * math.tau / (4 if k == 0 else 3) + r.uniform(-.5, .5); o = d.orthogonal().normalized(); o = M.Rotation(a, 3, d) @ o; grow(q, (d * r.uniform(.35, .8) + o * spread * r.uniform(.6, 1.1)).normalized(), L * r.uniform(.62, .8), w * .7, k + 1)
-    grow(V((0, 0, 0)), V((r.uniform(-.1, .1), r.uniform(-.1, .1), 1)), H * .36, trunk, 0); c0 = sum((e[0] for e in ends), V()) / len(ends)
-    for i in range(cards):
-        e = r.choice(ends); p = e[0] + V((r.gauss(0, .45), r.gauss(0, .45), r.gauss(0, .35))); up = ((p - c0).normalized() * .8 + V((r.uniform(-.6, .6), r.uniform(-.6, .6), r.uniform(-.3, .5)))).normalized(); s = up.cross(V((r.uniform(-1, 1), r.uniform(-1, 1), r.uniform(-1, 1)))).normalized() * card * r.uniform(.4, .62); u = up * card * r.uniform(.8, 1.2); p -= u * .35; k = r.uniform(.72, 1.12); bend = s.cross(up).normalized() * card * .16
-        b.face([p - s, p + s, p + s + u + bend, p - s + u + bend], (k, k, k, 1), 'Leaf_' + leaf, [(0, 0), (1, 0), (1, 1), (0, 1)])
-    b.save(name)
-tree('tree1', 'neem', 8.5, .95, C('6b5a48'), 3, 420, 1.6); tree('tree2', 'broad', 9.5, 1.05, C('7a6b58'), 8, 420, 1.7, .34); tree('tree3', 'dry', 6.2, 1.1, C('5b4a3a'), 21, 210, 1.35, .18)
-b = B(); r = random.Random(4); p = V((0, 0, 0))
-for i in range(9): q = p + V((.05 * math.sin(i * .6), .04, .85)); b.cyl(p, q, .19 - i * .006, C('75675a') if i % 2 else C('6a5c4e'), 9, .2 - i * .008, False, 'Bark'); p = q
-for i in range(26):
-    a = i * 2.4; el = 1.1 - i * .062; d = V((math.cos(a) * math.cos(el), math.sin(a) * math.cos(el), math.sin(el))); s = d.cross(V((0, 0, 1))).normalized() * .55; q = p; L = 3.1
-    for k in range(4): d2 = (d - V((0, 0, .27 * k))).normalized(); n = q + d2 * L / 4; b.face([q - s, q + s, n + s, n - s], (1, 1, 1, 1), 'Leaf_palm', [(0, k / 4), (1, k / 4), (1, (k + 1) / 4), (0, (k + 1) / 4)]); q = n
-b.save('palm')
-b = B(); r = random.Random(9)
-for i in range(46): a = r.uniform(0, 6.3); d = V((math.cos(a), math.sin(a), r.uniform(.5, 1.7))).normalized(); s = d.cross(V((r.uniform(-1, 1), r.uniform(-1, 1), .3))).normalized() * .42; p = V((math.cos(a) * .3, math.sin(a) * .3, -.1)); k = r.uniform(.7, 1.1); b.face([p - s, p + s, p + s + d * 1.15, p - s + d * 1.15], (k, k * .97, k * .85, 1), 'Leaf_dry', [(0, 0), (1, 0), (1, 1), (0, 1)])
-b.save('shrub')
-b = B(); r = random.Random(12)
-for i in range(16): a = r.uniform(0, 6.3); d = V((math.cos(a) * .45, math.sin(a) * .45, 1)).normalized(); s = V((-math.sin(a), math.cos(a), 0)) * .16; p = V((math.cos(a), math.sin(a), 0)) * r.uniform(0, .35); h = r.uniform(.25, .55); k = r.uniform(.8, 1.25); b.face([p - s, p + s, p + s + d * h, p - s + d * h], (k * 1.15, k, k * .75, 1), 'Leaf_dry', [(0, 0), (1, 0), (1, 1), (0, 1)])
-b.save('tuft')
+# trees, bush and grass: tools/leaves.py (pictures) and tools/trees.py (meshes)
 # ---- carts, stalls, furniture
 def wheel(b, x, y, r=.33):
     b.cyl((x - .025, y, r), (x + .025, y, r), r, BLACK, 14); b.cyl((x - .03, y, r), (x + .03, y, r), r * .82, STEEL, 14)
